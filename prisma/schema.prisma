@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Branch {
+  id       Int    @id @default(autoincrement())
+  key      String @unique // "centro" | "yerba-buena"
+  name     String
+  address  String
+  whatsapp String // solo números, con código de país. Ej: 5493815555555
+  order    Int    @default(0)
+}
+
+model Category {
+  id         Int       @id @default(autoincrement())
+  name       String
+  slug       String    @unique
+  subtitle   String?
+  imageUrl   String?
+  imageId    String? // public_id de Cloudinary
+  showOnHome Boolean   @default(true)
+  order      Int       @default(0)
+  products   Product[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+enum PriceMode {
+  VISIBLE
+  OCULTO
+  CONSULTAR
+}
+
+enum Audience {
+  MUJER
+  HOMBRE
+  NINOS
+  UNISEX
+}
+
+model Product {
+  id          Int            @id @default(autoincrement())
+  name        String
+  slug        String         @unique
+  brand       String?
+  audience    Audience?
+  description String?
+  price       Decimal?       @db.Decimal(12, 2)
+  priceMode   PriceMode      @default(VISIBLE)
+  inStock     Boolean        @default(true)
+  visible     Boolean        @default(true)
+  featured    Boolean        @default(false)
+  categoryId  Int
+  category    Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images      ProductImage[]
+  promotions  Promotion[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([categoryId])
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  publicId  String?
+  order     Int     @default(0)
+
+  @@index([productId])
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+model Promotion {
+  id         Int          @id @default(autoincrement())
+  productId  Int
+  product    Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type       DiscountType @default(PERCENT)
+  value      Decimal      @db.Decimal(12, 2) // % o precio final fijo
+  startsAt   DateTime
+  endsAt     DateTime
+  active     Boolean      @default(true)
+  showOnHome Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([productId])
+  @@index([startsAt, endsAt])
+}
+
+model Banner {
+  id           Int      @id @default(autoincrement())
+  kicker       String?
+  title        String
+  text         String?
+  buttonText   String?
+  buttonTarget String   @default("catalogo") // catalogo | promociones | servicios | whatsapp | categoria:<slug> | url:<url>
+  imageUrl     String?
+  imageId      String?
+  visible      Boolean  @default(true)
+  order        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Service {
+  id          Int      @id @default(autoincrement())
+  title       String
+  slug        String   @unique
+  tag         String?
+  icon        String   @default("file") // file | eye | wrench | glasses
+  summary     String? // texto corto para la home
+  description String?
+  bullets     String[]
+  priceLabel  String   @default("Consultar")
+  note        String?
+  imageUrl    String?
+  imageId     String?
+  visible     Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ReviewInvite {
+  id           Int      @id @default(autoincrement())
+  token        String   @unique
+  customerName String
+  usedAt       DateTime?
+  createdAt    DateTime @default(now())
+  review       Review?
+}
+
+enum ReviewStatus {
+  NEW
+  PUBLISHED
+  HIDDEN
+}
+
+model Review {
+  id          Int           @id @default(autoincrement())
+  inviteId    Int?          @unique
+  invite      ReviewInvite? @relation(fields: [inviteId], references: [id], onDelete: SetNull)
+  rating      Int
+  text        String
+  fullName    String
+  displayName String
+  consent     Boolean
+  status      ReviewStatus  @default(NEW)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status])
+}
