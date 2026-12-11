@@ -5,14 +5,31 @@ API del catálogo web de Ópticas Schellhas (Tucumán). Node + Express 5 + Prism
 ## Puesta en marcha
 
 1. Requisitos: Node 20+ y una base PostgreSQL (recomendado: [Neon](https://neon.tech), plan gratis).
-2. `cp .env.example .env` y completar las variables (ver abajo).
+2. Crear los dos archivos de variables a partir de `.env.example` (ver abajo):
+   - `.env.test` → base de **prueba** (el día a día).
+   - `.env` → base **real** de producción.
 3. `npm install`
-4. `npm run db:deploy` — crea las tablas (en desarrollo, si cambiás el schema: `npm run db:migrate`).
-5. `npm run db:seed` — crea el usuario admin, los dos locales y el contenido inicial de Portada y Servicios
-   (solo si están vacíos). Productos, categorías, promociones y opiniones se cargan desde el panel.
-6. `npm run dev` → API en `http://localhost:4000`.
+4. `npm run db:migrate` — crea/actualiza las tablas en la base de prueba.
+5. `npm run db:seed` — crea el usuario admin, los dos locales y un banner inicial de Portada
+   (solo si está vacía). Servicios, productos, categorías, promociones y opiniones se cargan desde el panel.
+6. `npm run dev` → API en `http://localhost:4000`, conectada a la base de prueba.
 
-`npm run db:studio` abre Prisma Studio para ver/editar la base.
+## Comandos según la base
+
+El código no lee ningún `.env` por su cuenta: cada comando elige el archivo.
+
+| Base de **prueba** (`.env.test`) | Base **real** (`.env`) | Qué hace |
+|---|---|---|
+| `npm run dev` | `npm run dev:prod` | Levanta la API |
+| `npm run db:migrate` | — | Crea una migración nueva (solo en prueba) |
+| — | `npm run prod:deploy` | Aplica las migraciones ya creadas |
+| `npm run db:seed` | `npm run prod:seed` | Datos iniciales (no duplica) |
+| `npm run db:studio` | `npm run prod:studio` | Ver/editar la base en el navegador |
+| `npm run admin:password -- "clave"` | `npm run prod:admin:password -- "clave"` | Cambia la contraseña del panel |
+
+En el hosting no hay archivos `.env`: las variables se cargan en su panel y se usan `npm start` y `npm run db:deploy`.
+
+⚠️ Nunca correr `prisma migrate dev` ni `prisma migrate reset` contra la base real.
 
 ## Variables de entorno
 

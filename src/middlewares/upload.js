@@ -9,3 +9,13 @@ export const upload = multer({
     return cb(null, true);
   },
 });
+
+/** Igual que `upload`, pero solo acepta JPG y PNG (portada). */
+export const uploadJpgPng = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if (!['image/jpeg', 'image/png'].includes(file.mimetype)) return cb(new HttpError(400, 'La imagen tiene que ser JPG o PNG'));
+    return cb(null, true);
+  },
+});

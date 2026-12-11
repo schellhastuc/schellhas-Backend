@@ -13,7 +13,7 @@ const serviceSchema = z.object({
   title: z.string().trim().min(1, 'Ingresá un título').max(80),
   tag: zOptText(40),
   icon: z.enum(['file', 'eye', 'wrench', 'glasses', 'sparkles']).optional(),
-  summary: zOptText(200),
+  summary: zOptText(200).refine((v) => !v || v.trim().split(/\s+/).filter(Boolean).length <= 15, 'El resumen puede tener hasta 15 palabras'),
   description: zOptText(1000),
   bullets: zJsonArray(z.string().trim().min(1).max(80), 12).optional(),
   priceLabel: z.string().trim().min(1).max(40).optional(),

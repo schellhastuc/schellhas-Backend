@@ -4,12 +4,18 @@
   "description": "Repositorio BackEnd que contiene un catalogo web para óptica Schellhas de Tucuman.",
   "main": "src/server.js",
   "scripts": {
-    "dev": "nodemon src/server.js",
+    "dev": "dotenv -e .env.test -- nodemon src/server.js",
+    "db:migrate": "dotenv -e .env.test -- prisma migrate dev",
+    "db:seed": "dotenv -e .env.test -- prisma db seed",
+    "db:studio": "dotenv -e .env.test -- prisma studio",
+    "admin:password": "dotenv -e .env.test -- node prisma/set-admin-password.js",
+    "dev:prod": "dotenv -e .env -- nodemon src/server.js",
+    "prod:deploy": "dotenv -e .env -- prisma migrate deploy",
+    "prod:seed": "dotenv -e .env -- prisma db seed",
+    "prod:studio": "dotenv -e .env -- prisma studio",
+    "prod:admin:password": "dotenv -e .env -- node prisma/set-admin-password.js",
     "start": "node src/server.js",
-    "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "prisma db seed",
-    "db:studio": "prisma studio",
     "postinstall": "prisma generate"
   },
   "repository": {
@@ -40,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "dotenv-cli": "^11.1.0",
     "nodemon": "^3.1.14",
     "prisma": "^6.19.3"
   },

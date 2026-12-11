@@ -9,10 +9,23 @@ router.get('/', async (_req, res) => {
   res.json(await prisma.branch.findMany({ orderBy: { order: 'asc' } }));
 });
 
+// En el panel se carga característica + número (ej: 3815123456, o con el 0 adelante: 03815123456).
+// Se guarda en el formato que usa WhatsApp: 549 + 10 dígitos.
+const toWhatsApp = (value) => {
+  let d = String(value).replace(/\D/g, '');
+  if (d.length === 13 && d.startsWith('549')) return d;
+  if (d.startsWith('0')) d = d.slice(1);
+  return d.length === 10 ? `549${d}` : null;
+};
+
 const schema = z.object({
   name: z.string().trim().min(1).optional(),
   address: z.string().trim().min(1).optional(),
-  whatsapp: z.string().trim().regex(/^\d{10,15}$/, 'Solo números, con código de país (ej: 5493815555555)').optional(),
+  whatsapp: z
+    .string()
+    .transform(toWhatsApp)
+    .refine((v) => v !== null, 'Ingresá característica + número, sin el 15 (ej: 3815123456)')
+    .optional(),
 });
 
 router.patch('/:id', validate(schema), async (req, res) => {

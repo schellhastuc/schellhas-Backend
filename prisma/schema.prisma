@@ -106,13 +106,19 @@ model Promotion {
   @@index([startsAt, endsAt])
 }
 
+enum BannerLayout {
+  SPLIT // texto + foto (35% / 65%)
+  IMAGE // solo una imagen, se ve entera
+}
+
 model Banner {
-  id           Int      @id @default(autoincrement())
+  id           Int          @id @default(autoincrement())
+  layout       BannerLayout @default(SPLIT)
   kicker       String?
-  title        String
+  title        String // en "solo imagen" es el nombre interno (texto alternativo de la imagen)
   text         String?
   buttonText   String?
-  buttonTarget String   @default("catalogo") // catalogo | promociones | servicios | whatsapp | categoria:<slug> | url:<url>
+  buttonTarget String   @default("catalogo") // catalogo | promociones | servicios | whatsapp | ninguno | categoria:<slug> | url:<url>
   imageUrl     String?
   imageId      String?
   visible      Boolean  @default(true)

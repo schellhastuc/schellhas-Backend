@@ -1,9 +1,9 @@
-import 'dotenv/config';
+// Las variables las carga el script de npm (dotenv -e .env.test / .env) o el hosting. No se lee .env acá a propósito.
 
 const required = ['DATABASE_URL', 'JWT_SECRET'];
 for (const key of required) {
   if (!process.env[key]) {
-    console.error(`Falta la variable de entorno ${key}. Mirá .env.example`);
+    console.error(`Falta la variable de entorno ${key}. Usá npm run dev (prueba) o npm run dev:prod (real), y revisá .env.test / .env`);
     process.exit(1);
   }
 }

@@ -68,8 +68,19 @@ router.get('/categories', async (_req, res) => {
   res.json(categories.map(({ _count, imageId, ...c }) => ({ ...c, productCount: _count.products })));
 });
 
+router.get('/brands', async (_req, res) => {
+  const rows = await prisma.product.findMany({
+    where: { visible: true, brand: { not: null } },
+    distinct: ['brand'],
+    select: { brand: true },
+    orderBy: { brand: 'asc' },
+  });
+  res.json(rows.map((r) => r.brand.trim()).filter(Boolean));
+});
+
 const listQuery = z.object({
   category: z.string().trim().optional(), // slugs separados por coma
+  brand: z.string().trim().max(500).optional(), // marcas separadas por coma
   audience: z.string().trim().optional(), // MUJER,HOMBRE,NINOS
   promo: z.enum(['1', 'true']).optional(),
   q: z.string().trim().max(80).optional(),
@@ -87,13 +98,15 @@ const orderBy = {
 };
 
 router.get('/products', validate(listQuery, 'query'), async (req, res) => {
-  const { category, audience, promo, q, sort, page, pageSize } = req.validQuery;
+  const { category, brand, audience, promo, q, sort, page, pageSize } = req.validQuery;
   const now = new Date();
   const categories = category?.split(',').filter(Boolean);
+  const brands = brand?.split(',').map((b) => b.trim()).filter(Boolean);
   const audiences = audience?.split(',').filter((a) => ['MUJER', 'HOMBRE', 'NINOS', 'UNISEX'].includes(a));
   const where = {
     visible: true,
     ...(categories?.length ? { category: { slug: { in: categories } } } : {}),
+    ...(brands?.length ? { brand: { in: brands } } : {}),
     ...(audiences?.length ? { audience: { in: [...audiences, 'UNISEX'] } } : {}),
     ...(promo ? { promotions: { some: activePromoWhere(now) } } : {}),
     ...(q
