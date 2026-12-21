@@ -13,7 +13,7 @@ export const cookieOptions = {
 };
 
 export function signSession(admin) {
-  return jwt.sign({ sub: admin.id, email: admin.email }, env.jwtSecret, { expiresIn: '7d' });
+  return jwt.sign({ sub: admin.id, username: admin.username }, env.jwtSecret, { expiresIn: '7d' });
 }
 
 export function requireAuth(req, _res, next) {

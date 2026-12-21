@@ -26,6 +26,14 @@ const schema = z.object({
     .transform(toWhatsApp)
     .refine((v) => v !== null, 'Ingresá característica + número, sin el 15 (ej: 3815123456)')
     .optional(),
+  // Link de Google Maps (botón "Compartir" del local). Vacío = se borra y "Cómo llegar" busca por la dirección.
+  mapsUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === '' || /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps)\//.test(v), 'Pegá un link de Google Maps (ej: https://maps.app.goo.gl/...)')
+    .transform((v) => v || null)
+    .nullish(),
 });
 
 router.patch('/:id', validate(schema), async (req, res) => {

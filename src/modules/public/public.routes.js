@@ -18,17 +18,37 @@ const reviewSummary = async () => {
   return { average: agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : null, count: agg._count };
 };
 
+// Promoción libre (sin producto) en formato público. El precio solo se envía si es visible.
+const customPromoInclude = { images: { orderBy: { order: 'asc' } } };
+const customPromoWhere = (now) => ({ ...activePromoWhere(now), kind: 'CUSTOM' });
+const toPublicPromo = (p) => ({
+  id: p.id,
+  slug: p.slug,
+  title: p.title,
+  description: p.description,
+  priceMode: p.priceMode,
+  price: p.priceMode === 'VISIBLE' && p.price != null ? Number(p.price) : null,
+  endsAt: p.endsAt,
+  images: p.images.map((i) => ({ id: i.id, url: i.url })),
+});
+
 const publicReview = (r) => ({ id: r.id, rating: r.rating, text: r.text, name: r.displayName, createdAt: r.createdAt });
 
 router.get('/home', async (_req, res) => {
   const now = new Date();
-  const [banners, promos, categories, services, reviews, summary] = await Promise.all([
+  const [banners, promos, customPromos, categories, services, reviews, summary] = await Promise.all([
     prisma.banner.findMany({ where: { visible: true }, orderBy: { order: 'asc' } }),
     prisma.promotion.findMany({
-      where: { ...activePromoWhere(now), showOnHome: true, product: { visible: true } },
+      where: { ...activePromoWhere(now), kind: 'PRODUCT', showOnHome: true, product: { visible: true } },
       orderBy: { createdAt: 'desc' },
       take: 8,
       select: { productId: true },
+    }),
+    prisma.promotion.findMany({
+      where: { ...customPromoWhere(now), showOnHome: true },
+      include: customPromoInclude,
+      orderBy: { createdAt: 'desc' },
+      take: 8,
     }),
     prisma.category.findMany({ where: { showOnHome: true }, orderBy: { order: 'asc' } }),
     prisma.service.findMany({ where: { visible: true }, orderBy: { order: 'asc' } }),
@@ -48,6 +68,7 @@ router.get('/home', async (_req, res) => {
   res.json({
     banners,
     promotions: promoProducts.map(toPublicProduct),
+    customPromotions: customPromos.map(toPublicPromo),
     featured: featured.map(toPublicProduct),
     categories,
     services,
@@ -57,7 +78,7 @@ router.get('/home', async (_req, res) => {
 });
 
 router.get('/branches', async (_req, res) => {
-  res.json(await prisma.branch.findMany({ orderBy: { order: 'asc' }, select: { key: true, name: true, address: true, whatsapp: true } }));
+  res.json(await prisma.branch.findMany({ orderBy: { order: 'asc' }, select: { key: true, name: true, address: true, whatsapp: true, mapsUrl: true } }));
 });
 
 router.get('/categories', async (_req, res) => {
@@ -137,6 +158,19 @@ router.get('/products/:slug', async (req, res) => {
     take: 4,
   });
   res.json({ product: toPublicProduct(product), related: related.map(toPublicProduct) });
+});
+
+// Promociones libres vigentes (página de promociones y detalle)
+router.get('/promotions', async (_req, res) => {
+  const now = new Date();
+  const promos = await prisma.promotion.findMany({ where: customPromoWhere(now), include: customPromoInclude, orderBy: { createdAt: 'desc' } });
+  res.json(promos.map(toPublicPromo));
+});
+
+router.get('/promotions/:slug', async (req, res) => {
+  const promo = await prisma.promotion.findFirst({ where: { ...customPromoWhere(new Date()), slug: req.params.slug }, include: customPromoInclude });
+  if (!promo) throw new HttpError(404, 'Esta promoción ya no está disponible');
+  res.json(toPublicPromo(promo));
 });
 
 router.get('/services', async (_req, res) => {

@@ -21,6 +21,10 @@ const bannerSchema = z.object({
     .regex(/^(catalogo|promociones|servicios|whatsapp|ninguno|categoria:[a-z0-9-]+|url:https?:\/\/.+)$/, 'Destino inválido')
     .optional(),
   visible: zBool.optional(),
+  // Encuadre de la imagen (0-100 %)
+  imageX: z.coerce.number().int().min(0).max(100).optional(),
+  imageY: z.coerce.number().int().min(0).max(100).optional(),
+  imageZoom: z.coerce.number().int().min(100).max(300).optional(),
 });
 
 router.get('/', async (_req, res) => {

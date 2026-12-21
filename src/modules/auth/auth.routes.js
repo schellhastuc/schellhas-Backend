@@ -9,7 +9,7 @@ import { HttpError } from '../../utils/httpError.js';
 const router = Router();
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Email inválido'),
+  username: z.string().trim().toLowerCase().min(1, 'Ingresá el usuario'),
   password: z.string().min(1, 'Ingresá la contraseña'),
 });
 
@@ -30,16 +30,16 @@ function registerFail(ip) {
 
 router.post('/login', validate(loginSchema), async (req, res) => {
   if (tooManyAttempts(req.ip)) throw new HttpError(429, 'Demasiados intentos. Probá de nuevo en unos minutos');
-  const { email, password } = req.body;
-  const admin = await prisma.admin.findUnique({ where: { email } });
+  const { username, password } = req.body;
+  const admin = await prisma.admin.findUnique({ where: { username } });
   const ok = admin && (await bcrypt.compare(password, admin.passwordHash));
   if (!ok) {
     registerFail(req.ip);
-    throw new HttpError(401, 'Email o contraseña incorrectos');
+    throw new HttpError(401, 'Usuario o contraseña incorrectos');
   }
   attempts.delete(req.ip);
   res.cookie(AUTH_COOKIE, signSession(admin), cookieOptions);
-  res.json({ admin: { id: admin.id, email: admin.email } });
+  res.json({ admin: { id: admin.id, username: admin.username } });
 });
 
 router.post('/logout', (_req, res) => {
@@ -48,7 +48,7 @@ router.post('/logout', (_req, res) => {
 });
 
 router.get('/me', requireAuth, (req, res) => {
-  res.json({ admin: { id: req.admin.sub, email: req.admin.email } });
+  res.json({ admin: { id: req.admin.sub, username: req.admin.username } });
 });
 
 const passwordSchema = z.object({

@@ -39,7 +39,7 @@ En el hosting no hay archivos `.env`: las variables se cargan en su panel y se u
 | `FRONTEND_URL` | Origen(es) del frontend para CORS (separados por coma). |
 | `PUBLIC_SITE_URL` | URL pública del sitio, se usa en los links de opinión. |
 | `JWT_SECRET` | Texto largo y aleatorio para firmar la sesión. |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Usuario del panel (lo crea el seed). La clave se puede cambiar después desde *Ajustes*. |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Usuario del panel (lo crea el seed). Usuario: de 3 a 30 caracteres, sin espacios (letras, números, `.` `-` `_`). La clave se puede cambiar después desde *Ajustes*. |
 | `WHATSAPP_CENTRO` / `WHATSAPP_YERBA_BUENA` | Números iniciales (549 + característica + número). Se editan luego desde *Ajustes*. |
 | `CLOUDINARY_*` | Cuenta de Cloudinary para las fotos (se achican solas a máx. 1600px en WebP). |
 | `GA4_PROPERTY_ID` / `GA4_CREDENTIALS_JSON` | Lectura de Google Analytics para *Estadísticas*. |

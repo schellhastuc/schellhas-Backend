@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getGa4Client, isGa4Configured, property } from '../../lib/ga4.js';
+import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../utils/httpError.js';
 
 const router = Router();
@@ -48,7 +49,24 @@ async function buildStats(range) {
     filter: { fieldName: 'eventName', inListFilter: { values: names } },
   });
 
-  const [[totals], [events], [devices], [daily], [sources], topResult] = await Promise.all([
+  // Dimensiones personalizadas (alcance evento) que hay que registrar en GA4: si falta alguna, ese bloque vuelve null.
+  const customReport = (dimension, limit) =>
+    ga
+      .runReport({
+        ...base,
+        dateRanges: [current],
+        dimensions: [{ name: `customEvent:${dimension}` }],
+        metrics: [{ name: 'eventCount' }],
+        dimensionFilter: eventFilter(['whatsapp_click']),
+        orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }],
+        limit,
+      })
+      .catch((err) => {
+        console.warn(`GA4: no se pudo leer customEvent:${dimension}`, err.message);
+        return [null];
+      });
+
+  const [[totals], [events], [devices], [daily], [sources], topResult, branchResult, branches] = await Promise.all([
     ga.runReport({ ...base, dateRanges: [current, previous], metrics: [{ name: 'sessions' }] }),
     ga.runReport({
       ...base,
@@ -60,21 +78,9 @@ async function buildStats(range) {
     ga.runReport({ ...base, dateRanges: [current], dimensions: [{ name: 'deviceCategory' }], metrics: [{ name: 'sessions' }] }),
     ga.runReport({ ...base, dateRanges: [current], dimensions: [{ name: 'date' }], metrics: [{ name: 'sessions' }], orderBys: [{ dimension: { dimensionName: 'date' } }] }),
     ga.runReport({ ...base, dateRanges: [current], dimensions: [{ name: 'sessionSource' }], metrics: [{ name: 'sessions' }] }),
-    // Requiere la dimensión personalizada "item_name" (alcance evento) registrada en GA4.
-    ga
-      .runReport({
-        ...base,
-        dateRanges: [current],
-        dimensions: [{ name: 'customEvent:item_name' }],
-        metrics: [{ name: 'eventCount' }],
-        dimensionFilter: eventFilter(['whatsapp_click']),
-        orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }],
-        limit: 6,
-      })
-      .catch((err) => {
-        console.warn('GA4: no se pudo leer customEvent:item_name', err.message);
-        return [null];
-      }),
+    customReport('item_name', 10),
+    customReport('branch', 10),
+    prisma.branch.findMany({ orderBy: { order: 'asc' }, select: { key: true, name: true } }),
   ]);
 
   // Con 2 rangos GA agrega la dimensión "dateRange" (date_range_0 / date_range_1).
@@ -116,8 +122,17 @@ async function buildStats(range) {
   const topProducts = topRows
     ? topRows
         .map((r) => ({ name: r.dimensionValues[0].value, count: num(r) }))
-        .filter((r) => r.name && r.name !== '(not set)')
+        .filter((r) => r.name && r.name !== '(not set)' && r.name !== '(general)') // "(general)" = consultas sin producto
         .slice(0, 5)
+    : null;
+
+  // Consultas por local: siempre se listan todos los locales (con 0 si no tuvieron consultas)
+  const branchRows = branchResult?.[0]?.rows;
+  const byBranch = branchRows
+    ? branches.map((b) => ({
+        name: b.name,
+        count: branchRows.filter((r) => r.dimensionValues[0].value === b.key).reduce((a, r) => a + num(r), 0),
+      }))
     : null;
 
   return {
@@ -132,6 +147,7 @@ async function buildStats(range) {
     },
     perDay,
     topProducts,
+    byBranch,
     sources: sourceList,
   };
 }

@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Banner" ADD COLUMN     "imageZoom" INTEGER NOT NULL DEFAULT 100;
+

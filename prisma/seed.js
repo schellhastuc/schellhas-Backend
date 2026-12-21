@@ -10,22 +10,25 @@ const prisma = new PrismaClient();
 
 async function main() {
   // --- Admin ---
-  const email = (process.env.ADMIN_EMAIL || 'admin@schellhas.com.ar').toLowerCase();
+  const username = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw new Error('ADMIN_USERNAME: de 3 a 30 caracteres, solo letras, números, punto, guion o guion bajo (sin espacios)');
   const password = process.env.ADMIN_PASSWORD;
   if (!password) throw new Error('Definí ADMIN_PASSWORD en .env.test (o .env para producción) antes de correr el seed');
-  const existing = await prisma.admin.findUnique({ where: { email } });
+  if (password.length < 8) throw new Error('ADMIN_PASSWORD: mínimo 8 caracteres');
+  const existing = await prisma.admin.findUnique({ where: { username } });
   if (!existing) {
-    await prisma.admin.create({ data: { email, passwordHash: await bcrypt.hash(password, 12) } });
-    console.log(`Admin creado: ${email}`);
+    await prisma.admin.create({ data: { username, passwordHash: await bcrypt.hash(password, 12) } });
+    console.log(`Admin creado: ${username}`);
   }
 
   // --- Sucursales ---
   const branches = [
-    { key: 'centro', name: 'San Miguel de Tucumán', address: '24 de Septiembre 680', whatsapp: process.env.WHATSAPP_CENTRO || '5493810000000', order: 0 },
-    { key: 'yerba-buena', name: 'Yerba Buena', address: 'Av. Solano Vera 25', whatsapp: process.env.WHATSAPP_YERBA_BUENA || '5493810000001', order: 1 },
+    { key: 'centro', name: 'San Miguel de Tucumán', address: '24 de Septiembre 680', mapsUrl: 'https://maps.app.goo.gl/73yzEunKDhd3f2Wi8', whatsapp: process.env.WHATSAPP_CENTRO || '5493810000000', order: 0 },
+    { key: 'yerba-buena', name: 'Yerba Buena', address: 'Av. Solano Vera 25', mapsUrl: 'https://maps.app.goo.gl/C78hBzC2PSL8bQk1A', whatsapp: process.env.WHATSAPP_YERBA_BUENA || '5493810000001', order: 1 },
   ];
   for (const b of branches) {
-    await prisma.branch.upsert({ where: { key: b.key }, update: { whatsapp: b.whatsapp }, create: b });
+    // Solo crea los locales que faltan: si ya existen, no toca lo que se cargó desde el panel (Ajustes).
+    await prisma.branch.upsert({ where: { key: b.key }, update: {}, create: b });
   }
 
   // Portada inicial: un solo banner (editable desde el panel). Solo se carga si la portada está vacía.
