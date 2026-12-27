@@ -14,7 +14,6 @@ import promotionsRoutes from './modules/promotions/promotions.routes.js';
 import bannersRoutes from './modules/banners/banners.routes.js';
 import servicesRoutes from './modules/services/services.routes.js';
 import pricesRoutes from './modules/prices/prices.routes.js';
-import statsRoutes from './modules/stats/stats.routes.js';
 import { adminReviewsRouter } from './modules/reviews/reviews.routes.js';
 import publicRoutes from './modules/public/public.routes.js';
 
@@ -44,7 +43,6 @@ admin.use('/banners', bannersRoutes);
 admin.use('/services', servicesRoutes);
 admin.use('/prices', pricesRoutes);
 admin.use('/reviews', adminReviewsRouter);
-admin.use('/stats', statsRoutes);
 app.use('/api/admin', admin);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));

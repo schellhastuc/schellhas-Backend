@@ -23,8 +23,4 @@ export const env = {
     apiSecret: process.env.CLOUDINARY_API_SECRET,
     folder: process.env.CLOUDINARY_FOLDER || 'schellhas',
   },
-  ga4: {
-    propertyId: process.env.GA4_PROPERTY_ID,
-    credentials: process.env.GA4_CREDENTIALS_JSON,
-  },
 };

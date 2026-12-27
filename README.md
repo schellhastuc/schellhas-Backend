@@ -42,16 +42,6 @@ En el hosting no hay archivos `.env`: las variables se cargan en su panel y se u
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Usuario del panel (lo crea el seed). Usuario: de 3 a 30 caracteres, sin espacios (letras, números, `.` `-` `_`). La clave se puede cambiar después desde *Ajustes*. |
 | `WHATSAPP_CENTRO` / `WHATSAPP_YERBA_BUENA` | Números iniciales (549 + característica + número). Se editan luego desde *Ajustes*. |
 | `CLOUDINARY_*` | Cuenta de Cloudinary para las fotos (se achican solas a máx. 1600px en WebP). |
-| `GA4_PROPERTY_ID` / `GA4_CREDENTIALS_JSON` | Lectura de Google Analytics para *Estadísticas*. |
-
-### Google Analytics (Estadísticas)
-
-1. En Google Cloud: crear un proyecto, habilitar **Google Analytics Data API** y crear una **cuenta de servicio** con clave JSON.
-2. En GA4 → Administrar → Acceso a la propiedad: agregar el email de la cuenta de servicio como **Lector**.
-3. En GA4 → Administrar → Definiciones personalizadas: crear la dimensión **`item_name`** (alcance: evento). Sin esto no aparece “Más consultados por WhatsApp”.
-4. Cargar `GA4_PROPERTY_ID` (número de la propiedad) y `GA4_CREDENTIALS_JSON` (el JSON en una línea, o en base64).
-
-El frontend envía los eventos `page_view`, `view_item` (ficha de producto) y `whatsapp_click` (con `item_name` y `branch`).
 
 ## Estructura
 
@@ -67,7 +57,7 @@ src/utils/pricing.js     Precio final con promociones (la promo no toca el preci
 
 - `GET /api/public/*` — catálogo (solo lo visible): `home`, `branches`, `categories`, `products`, `products/:slug`, `services`, `reviews`, `review-invites/:token` (GET y POST).
 - `POST /api/auth/login | logout`, `GET /api/auth/me`, `POST /api/auth/password`.
-- `/api/admin/*` (requiere sesión): `products` (+ `/:id/images`), `categories`, `promotions`, `banners`, `services`, `prices/preview|apply`, `reviews` (+ `/invites`), `stats`, `branches`.
+- `/api/admin/*` (requiere sesión): `products` (+ `/:id/images`), `categories`, `promotions`, `banners`, `services`, `prices/preview|apply`, `reviews` (+ `/invites`), `branches`.
 
 ## Notas
 
